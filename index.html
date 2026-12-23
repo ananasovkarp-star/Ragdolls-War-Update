@@ -1087,6 +1087,7 @@ function sob(b){if(!ac)return;const d=Math.hypot(b.x-P.x,b.z-P.z),v=Math.max(0,1
  for(let i=0;i<3;i++){const s=t+i*.2;o.frequency.setValueAtTime(f0*1.15,s);o.frequency.exponentialRampToValueAtTime(f0*.8,s+.17);g.gain.linearRampToValueAtTime(.28*v,s+.04);g.gain.exponentialRampToValueAtTime(.01,s+.18)}g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.start(t);o.stop(t+.72)}
 function giveUp(b,hurt){b.sur=true;b.surT=45;b.hurt=hurt;b.cap=1;b.down=true;b.tg=null;b.flee=0;b.sobT=.3;dropGun(Math.random()<.5?'ar15':'ak74',b.x,b.z,5+(Math.random()*25|0));
  const t=hurt?'ЗДАЮСЬ! НЕ СТРЕЛЯЙ!':'НЕ СТРЕЛЯЙ, ПОЖАЛУЙСТА!';bubble(b,t,hurt?'#ffd24a':'#ff9a9a');say(hurt?'Сдаюсь! Не стреляй!':'Не стреляй, пожалуйста!',b,hurt?.8:1.35);scream(b.x,b.z,.8,.7)}
+window.DW_giveUp=giveUp;window.DW_bubble=(b,t,c)=>bubble(b,t,c);
 function surAI(b,dt){b.g.visible=true;b.cap=1;b.down=true;b.surT-=dt;b.fs.visible=false;b.gun.visible=false;b.fear=Math.max(b.fear||0,1.1);
  if(b.surT<=0){b.sur=false;b.cap=0;b.down=false;b.gun.visible=true;b.fear=.6;return}
  const s=Math.sin(b.yaw),c=Math.cos(b.yaw);tgt(b,b.tp,0,0);const L=(i,rx,y,fz)=>b.tp[i].set(b.x+c*rx-s*fz,y-(b.dpS||0),b.z-s*rx-c*fz);L(5,-.26,1.72,.1);L(6,.26,1.72,.1);L(7,-.2,2.0,.12);L(8,.2,2.0,.12);
@@ -1130,10 +1131,8 @@ const prs=()=>chars.filter(c=>c.pri&&c.alive&&!c.off);
 const cmd=(m,txt)=>{const a=prs();if(!a.length){msg('Нет пленных (F — взять раненого)');return}a.forEach((b,i)=>{b.pm=m;b.pmT=0;setTimeout(()=>{bubble(b,txt,'#ffd24a');say(pick(LN.pr),b,.9)},i*500)});msg('Команда пленным: '+txt)};
 addEventListener('keydown',e=>{if(!running||paused||!P.alive||P.down||P.cap>0||drPl||P.bike)return;
  if(e.code==='KeyM'){cam.updateMatrixWorld();const d=new THREE.Vector3();cam.getWorldDirection(d);const o={x:cam.position.x,y:cam.position.y,z:cam.position.z};let best=60;for(const w of walls){const t=rayBox(o,d,w,best);if(t<best)best=t}
-  if(d.y<-.02)best=Math.min(best,-o.y/d.y);MK={x:o.x+d.x*best,z:o.z+d.z*best};mk.position.set(MK.x,0,MK.z);mk.visible=true;msg('Метка поставлена · J — ползти к метке · U — сидеть · Y — за мной')}
- if(e.code==='KeyU'){const a=prs();cmd(a[0]&&a[0].pm==='sit'?'follow':'sit',a[0]&&a[0].pm==='sit'?'Встать':'Сидеть')}
- if(e.code==='KeyJ'){if(!MK){msg('Сначала поставь метку (M)');return}cmd('crawl','Ползти к метке')}
- if(e.code==='KeyY')cmd('follow','За мной')});
+  if(d.y<-.02)best=Math.min(best,-o.y/d.y);window.DW_HAS_MARK=1;MK={x:o.x+d.x*best,z:o.z+d.z*best};mk.position.set(MK.x,0,MK.z);mk.visible=true;msg('Метка поставлена · команды пленным — голосом (I)')}
+ });
 function sit(b){const s=Math.sin(b.yaw),c=Math.cos(b.yaw),L=(i,rx,y,fz)=>b.tp[i].set(b.x+c*rx-s*fz,y,b.z-s*rx-c*fz);
  L(2,0,.3,0);L(1,0,.85,.05);L(0,0,1.1,.05);L(3,-.22,.82,.05);L(4,.22,.82,.05);L(5,-.3,1.0,.08);L(6,.3,1.0,.08);L(7,-.14,1.28,.1);L(8,.14,1.28,.1);L(9,-.25,.2,.32);L(10,.25,.2,.32);L(11,-.12,.07,.12);L(12,.12,.07,.12)}
 const _pa=prisonerAI;prisonerAI=function(b,dt){const m=b.pm||'follow';if(m==='follow'){_pa(b,dt);return}
@@ -1142,9 +1141,9 @@ const _pa=prisonerAI;prisonerAI=function(b,dt){const m=b.pm||'follow';if(m==='fo
  if(m==='sit')sit(b);else{lie(b);const w=Math.sin(b.ph)*(mv2?.12:0);b.tp[7].x+=w;b.tp[8].x-=w;b.tp[11].y+=Math.max(0,w);b.tp[12].y+=Math.max(0,-w);b.tp[11].x+=w*.5}
  for(let i=0;i<13;i++)b.pts[i].lerp(b.tp[i],Math.min(1,dt*6));renderBot(b);b.sobT=(b.sobT||2)-dt;if(b.sobT<=0){b.sobT=rnd(3,6);sob(b)}};
 const _sp3=spawn;spawn=function(b){_sp3(b);b.pm='follow';b.arr=0};
-const _go=document.getElementById('go');_go&&_go.addEventListener('click',()=>{MK=null;mk.visible=false},true);
+const _go=document.getElementById('go');_go&&_go.addEventListener('click',()=>{MK=null;window.DW_HAS_MARK=0;mk.visible=false},true);
 const _fu3=fxUpdate;fxUpdate=function(dt){_fu3(dt);ring.scale.setScalar(1+Math.sin(T*4)*.15)};
-const hp=document.querySelector('details.help');hp&&hp.insertAdjacentHTML('beforeend','<br><b style="color:#ffcf6a">Пленные: M — метка · J — ползти к метке · U — сидеть/встать · Y — за мной · F — взять раненого в плен</b>');
+const hp=document.querySelector('details.help');hp&&hp.insertAdjacentHTML('beforeend','<br><b style="color:#ffcf6a">Пленные: M — метка · F — взять раненого в плен</b>');
 }catch(e){console.error('patch v3',e)}})();
 /* ===== v4: расстрел пленных, тишина у пленных, лимит фраз, крик «Сдавайся» ===== */
 (function(){try{
@@ -1156,16 +1155,8 @@ const _bu=bubble;bubble=function(b,t,c){if(!ok(BQ))return;_bu(b,Math.hypot(b.x-P
 const _sob=sob;sob=function(b){if(b.pri)return;_sob(b)};
 const _dz4=dmgZ;dmgZ=function(c,a,by,z,ex){if(c.pri)c.shotT=T;_dz4(c,a,by,z,ex)};
 const _scr=scream;scream=function(x,z,l,v){if(chars.some(c=>c.pri&&c.alive&&!(c.shotT>T-1.5)&&Math.hypot(c.x-x,c.z-z)<.3))return;_scr(x,z,l,v)};
-let shT=0;addEventListener('keydown',e=>{if(e.code!=='KeyP'||!running||paused||!P.alive||P.down||P.cap>0||drPl||P.bike||T<shT)return;shT=T+4;
- const t='Сдавайся, сука!';
- try{if(window.speechSynthesis){speechSynthesis.cancel();const vs=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)),u=new SpeechSynthesisUtterance(t);if(vs[0])u.voice=vs[0];u.lang='ru-RU';u.pitch=.7;u.rate=1.05;u.volume=1;speechSynthesis.speak(u)}}catch(_){}
- const f={x:-Math.sin(P.yaw),z:-Math.cos(P.yaw)};let n=0;
- for(const c of chars){if(!c.alive||c.off||c.team===P.team||c.pri||c.sur||c.bike||!c.pts)continue;const dx=c.x-P.x,dz=c.z-P.z,d=Math.hypot(dx,dz);
-  if(d>35||d<.5||(dx*f.x+dz*f.z)/d<.4||!los(P.x,1.5,P.z,c.x,1.2,c.z))continue;
-  const p=.35+(c.hp<60?.3:0)+(c.fear>.5?.2:0)+(d<15?.15:0);c.fear=Math.min(2,(c.fear||0)+.5);
-  if(Math.random()<p&&n<4){giveUp(c,c.hp<60);n++}else bubble(c,'Пошёл ты!','#ff9a9a')}
- msg('Вы: «СДАВАЙСЯ, СУКА!» — '+(n?'сдались: '+n:'никто не сдался'))});
-const hp=document.querySelector('details.help');hp&&hp.insertAdjacentHTML('beforeend','<br><b style="color:#ffcf6a">P — крикнуть «Сдавайся!» (враги впереди могут сдаться) · пленных можно расстрелять или зарезать</b>');
+
+const hp=document.querySelector('details.help');hp&&hp.insertAdjacentHTML('beforeend','<br><b style="color:#ffcf6a">пленных можно расстрелять или зарезать</b>');
 }catch(e){console.error('patch v4',e)}})();
 /* ===== v7: кино-картинка, звук с эхом и компрессией, гильзы, пыль в воздухе ===== */
 (function(){try{
@@ -2623,9 +2614,6 @@ spawnP=function(){_sp9();P.fallen=false;P.limp=0;P.armT=0;P.tq=null;P.fT=0;P.gra
 <script src="mods/lyutyi.js"></script>
 <script src="mods/trench_data.js"></script>
 <script src="mods/trench.js"></script>
-<script src="mods/mycity_data1.js"></script>
-<script src="mods/mycity_data2.js"></script>
-<script src="mods/mycity.js"></script>
 <script src="padfpv.js"></script>
 <script src="cutscene.js"></script>
 <script src="i18n.js"></script>
@@ -2644,4 +2632,5 @@ spawnP=function(){_sp9();P.fallen=false;P.limp=0;P.armT=0;P.tq=null;P.fT=0;P.gra
 <script src="bandage.js"></script>
 <script src="lean.js"></script>
 <script src="ambient.js"></script>
+<script src="voicecmd.js"></script>
 </body></html>
